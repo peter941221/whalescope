@@ -1,4 +1,13 @@
-import type { Whale, PricePoint, Stats, SSEEvent } from "@/types";
+import type {
+    Whale,
+    PricePoint,
+    Stats,
+    SSEEvent,
+    SSEHeartbeatEvent,
+    SSEInitEvent,
+    SSEPriceEvent,
+    SSEWhaleEvent,
+} from "@/types";
 
 export function isValidWhale(data: unknown): data is Whale {
     if (!data || typeof data !== "object") return false;
@@ -36,27 +45,44 @@ export function isValidStats(data: unknown): data is Stats {
     );
 }
 
-export function isValidSSEEvent(data: unknown): data is SSEEvent {
+export function isValidSSEInitEvent(data: unknown): data is SSEInitEvent {
     if (!data || typeof data !== "object") return false;
     const e = data as Record<string, unknown>;
     return (
-        typeof e.type === "string" &&
-        ["init", "whale", "price", "heartbeat"].includes(e.type as string)
+        e.type === "init" &&
+        isValidStats(e.stats) &&
+        Array.isArray(e.whales) &&
+        e.whales.every(isValidWhale) &&
+        Array.isArray(e.priceHistory) &&
+        e.priceHistory.every(isValidPricePoint)
     );
 }
 
-export function sanitizeString(input: unknown): string {
-    if (typeof input !== "string") return "";
-    return input.replace(/[<>&"']/g, (char) => {
-        const escapes: Record<string, string> = {
-            "<": "&lt;",
-            ">": "&gt;",
-            "&": "&amp;",
-            '"': "&quot;",
-            "'": "&#39;",
-        };
-        return escapes[char] || char;
-    });
+export function isValidSSEWhaleEvent(data: unknown): data is SSEWhaleEvent {
+    if (!data || typeof data !== "object") return false;
+    const e = data as Record<string, unknown>;
+    return e.type === "whale" && isValidWhale(e.whale) && isValidStats(e.stats);
+}
+
+export function isValidSSEPriceEvent(data: unknown): data is SSEPriceEvent {
+    if (!data || typeof data !== "object") return false;
+    const e = data as Record<string, unknown>;
+    return e.type === "price" && isValidPricePoint({ time: e.time, price: e.price });
+}
+
+export function isValidSSEHeartbeatEvent(data: unknown): data is SSEHeartbeatEvent {
+    if (!data || typeof data !== "object") return false;
+    const e = data as Record<string, unknown>;
+    return e.type === "heartbeat" && typeof e.ts === "number" && e.ts > 0;
+}
+
+export function isValidSSEEvent(data: unknown): data is SSEEvent {
+    return (
+        isValidSSEInitEvent(data) ||
+        isValidSSEWhaleEvent(data) ||
+        isValidSSEPriceEvent(data) ||
+        isValidSSEHeartbeatEvent(data)
+    );
 }
 
 export function parseSSEData(rawData: string): SSEEvent | null {

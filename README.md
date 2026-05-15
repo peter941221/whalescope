@@ -173,9 +173,8 @@ All chart data is computed from the raw whale/price history based on the selecte
 
 ## 🔒 Security & Resilience
 
-- **Payload validation**: All incoming SSE data is validated via `validators.ts` before touching the store
-- **Schema checks**: `isValidWhale`, `isValidStats`, `isValidPricePoint` verify types and value ranges
-- **String sanitization**: `sanitizeString()` escapes HTML entities to prevent XSS
+- **Payload validation**: SSE event payloads are structurally validated via `validators.ts` before store mutations are applied
+- **Schema checks**: `init`, `whale`, `price`, and `heartbeat` events are each validated against their expected payload shapes
 - **Reconnection backoff**: Exponential backoff (1s → 2s → 4s … → 30s max, 10 attempts)
 - **Memory leak prevention**: EventSource, heartbeat intervals, and reconnect timers all cleaned up on component unmount
 - **Error boundaries**: WebSocket parse errors are caught server-side; SSE parse errors return `null` and are ignored
