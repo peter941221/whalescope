@@ -129,7 +129,7 @@ The system uses a two-layer streaming architecture:
 1. **Backend ← Pacifica**: WebSocket (`wss://ws.pacifica.fi/ws`) subscribes to the `trades` channel for BTC. All trade messages are processed server-side.
 
 2. **Backend → Frontend**: Server-Sent Events (SSE) via `GET /stream`. The backend maintains a list of connected SSE clients and broadcasts three event types:
-   - `init` — full snapshot on connection (stats + last 50 whales + price history)
+   - `init` — full retained snapshot on connection (stats + up to 200 whales + up to 500 price points)
    - `whale` — emitted whenever a trade ≥ $10,000 is detected
    - `price` — throttled BTC price tick (every 10th trade)
    - `heartbeat` — keep-alive ping every 25s
