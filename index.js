@@ -80,6 +80,37 @@ function getWindowStats(minutes) {
     return { count, longVolume, shortVolume, sentiment };
 }
 
+function parseUnsignedInteger(raw) {
+    if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
+        return null;
+    }
+
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value)) {
+        return null;
+    }
+
+    return value;
+}
+
+function parseWhalesLimit(raw) {
+    const value = parseUnsignedInteger(raw);
+    if (value === null || value < 1) {
+        return 100;
+    }
+
+    return Math.min(value, 200);
+}
+
+function parseWindowMinutesParam(raw) {
+    const value = parseUnsignedInteger(raw);
+    if (value === null || value < 1 || value > 1440) {
+        return null;
+    }
+
+    return value;
+}
+
 /* =========================
    API ENDPOINTS
 ========================= */
@@ -93,7 +124,7 @@ app.get("/stats", (req, res) => {
 });
 
 app.get("/whales", (req, res) => {
-    const limit = Math.min(parseInt(req.query.limit) || 100, 200);
+    const limit = parseWhalesLimit(req.query.limit);
     res.json({ count: whaleHistory.length, whales: whaleHistory.slice(0, limit) });
 });
 
@@ -102,8 +133,8 @@ app.get("/price-history", (req, res) => {
 });
 
 app.get("/window/:minutes", (req, res) => {
-    const minutes = parseInt(req.params.minutes);
-    if (!minutes || minutes <= 0 || minutes > 1440) {
+    const minutes = parseWindowMinutesParam(req.params.minutes);
+    if (minutes === null) {
         return res.status(400).json({ error: "Invalid minutes value (1–1440)" });
     }
     const stats = getWindowStats(minutes);
